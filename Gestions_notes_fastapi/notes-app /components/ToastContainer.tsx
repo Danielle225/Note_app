@@ -60,7 +60,7 @@ export function ToastContainer() {
           <Button
             variant="ghost"
             size="sm"
-            onClick={() => removeToast(toast.id)}
+            onClick={() => { if (toast.id) removeToast(toast.id) }}
             className="h-auto p-1 hover:bg-transparent"
           >
             <X className="h-4 w-4" />

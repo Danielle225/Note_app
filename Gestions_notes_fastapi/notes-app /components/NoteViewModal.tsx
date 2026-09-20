@@ -115,7 +115,7 @@ export function NoteViewModal({
                   <span className="text-sm text-gray-500">
                     Créé le {formatDate(note.date_creation)}
                   </span>
-                  {note.date_modification !== note.date_creation && (
+                  {note.date_modification && note.date_modification !== note.date_creation && (
                     <span className="text-sm text-gray-500">
                       • Modifié le {formatDate(note.date_modification)}
                     </span>

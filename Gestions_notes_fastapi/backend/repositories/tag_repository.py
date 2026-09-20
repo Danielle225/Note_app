@@ -32,7 +32,7 @@ class TagRepository:
             self.db.query(Tag, func.count(note_tags.c.note_id).label('count'))
             .join(note_tags)
             .join(Note)
-            .filter(Note.utilisateur_id == utilisateur_id)
+            .filter(Note.owner_id == utilisateur_id)
             .group_by(Tag.id)
             .order_by(func.count(note_tags.c.note_id).desc())
             .limit(limit)

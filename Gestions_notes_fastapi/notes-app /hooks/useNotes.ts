@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, useEffect } from "react"
-import type { Note, NotesFilters, ApiError } from "@/types"
+import type { Note, NotesFilters, ApiError, NoteInput } from "@/types"
 import { NotesService } from "@/services/notes.service"
 import { SharingService } from "@/services/sharing.service"
 import { useToast } from "@/contexts/ToastContext"
@@ -43,7 +43,7 @@ export function useNotes() {
     }
   }
 
-  const createNote = async (noteData: Omit<Note, "id" | "date_creation" | "date_modification" | "utilisateur_id">) => {
+  const createNote = async (noteData: NoteInput) => {
     try {
       const newNote = await NotesService.createNote(noteData)
       setNotes((prev) => [newNote, ...prev])
@@ -104,17 +104,12 @@ export function useNotes() {
         message: successMessage,
       })
     } catch (error: any) {
-      console.error('Erreur de partage:', error)
-      
+
       if (isStructuredApiError(error)) {
         const errorCode = getApiErrorCode(error)
         const errorMessage = getApiErrorMessage(error)
         const errorData = getApiErrorData(error)
-        
-        console.log('Code:', errorCode)
-        console.log('Message:', errorMessage)
-        console.log('Données:', errorData)
-        
+
         switch (errorCode) {
           case 'ALREADY_SHARED':
             addToast({
@@ -269,7 +264,6 @@ export function useNotes() {
       const shares = await SharingService.getNoteShares(noteId)
       return shares
     } catch (error: any) {
-      console.log("Erreur lors de la récupération des partages:", error)
       addToast({
         type: "erreur",
         message: getApiErrorMessage(error, "Erreur lors de la récupération des partages"),

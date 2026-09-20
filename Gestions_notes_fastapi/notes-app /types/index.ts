@@ -37,11 +37,13 @@ export interface Note {
   contenu: string
   visibilite: "prive" | "partage" | "public"
   tags: Tag[]
-  utilisateur_id: string
+  owner_id?: string
   public_token?: string
   date_creation: string
-  date_modification: string
+  date_modification?: string
 }
+
+export type NoteInput = Omit<Note, "id" | "date_creation" | "date_modification" | "owner_id">
 
 export interface NotesFilters {
   search: string

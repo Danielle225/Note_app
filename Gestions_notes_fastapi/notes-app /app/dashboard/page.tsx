@@ -10,7 +10,7 @@ import { NoteModal } from "@/components/NoteModal"
 import { Button } from "@/components/ui/button"
 import { Plus, RefreshCw } from "lucide-react"
 import { useNotes } from "@/hooks/useNotes"
-import type { Note } from "@/types"
+import type { Note, NoteInput } from "@/types"
 
 export default function DashboardPage() {
   const { notes, loading, filters, setFilters, createNote, updateNote, deleteNote, refetch } = useNotes()
@@ -19,7 +19,7 @@ export default function DashboardPage() {
   const [editingNote, setEditingNote] = useState<Note | null>(null)
   const [refreshing, setRefreshing] = useState(false)
 
-  const handleCreateNote = async (noteData: Omit<Note, "id" | "created_at" | "updated_at" | "utilisateur_id">) => {
+  const handleCreateNote = async (noteData: NoteInput) => {
     await createNote(noteData)
     setIsModalOpen(false)
   }
@@ -49,11 +49,10 @@ export default function DashboardPage() {
     setEditingNote(null)
     setIsModalOpen(true)
   }
-console.log('notes', notes)
 
 
   return (
-    // <ProtectedRoute>
+    <ProtectedRoute>
       <div className="min-h-screen bg-gray-50">
         <Navbar />
 
@@ -143,6 +142,6 @@ console.log('notes', notes)
           note={editingNote}
         />
       </div>
-    // </ProtectedRoute>
+    </ProtectedRoute>
   )
 }

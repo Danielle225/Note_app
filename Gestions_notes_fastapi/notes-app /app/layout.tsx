@@ -6,9 +6,6 @@ import { AuthProvider } from "@/contexts/AuthContext"
 import { ToastProvider } from "@/contexts/ToastContext"
 import { ToastContainer } from "@/components/ToastContainer"
 import { ErrorBoundary } from "@/components/ErrorBoundary"
-import { AuthErrorHandler } from "@/components/AuthErrorHandler"
-import { DebugComponent } from "@/components/DebugComponent"
-import { ReactDebugger } from "@/components/ReactDebugger"
 
 const inter = Inter({ subsets: ["latin"] })
 
@@ -27,11 +24,8 @@ export default function RootLayout({
     <html lang="fr">
       <body className={inter.className}>
         <ErrorBoundary>
-          <ReactDebugger />
-          <DebugComponent />
           <AuthProvider>
             <ToastProvider>
-              <AuthErrorHandler />
               {children}
               <ToastContainer />
             </ToastProvider>

@@ -29,11 +29,10 @@ export class AuthService {
       }
 
       const user: User = {
-        id: String(Date.now()),
-        email: email,
+        id: String(response.user?.id ?? Date.now()),
+        email: String(response.user?.email ?? email),
       }
-      
-      // console.log("✅ Nouvel utilisateur créé:", user)
+
       AuthStorage.setUser(user)
 
       return {

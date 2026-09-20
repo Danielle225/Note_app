@@ -4,7 +4,14 @@
   "description": "Application moderne de gestion de notes avec Next.js et FastAPI",
   "author": "Danielle225",
   "private": true,
-  "keywords": ["nextjs", "typescript", "notes", "fastapi", "tailwind", "radix-ui"],
+  "keywords": [
+    "nextjs",
+    "typescript",
+    "notes",
+    "fastapi",
+    "tailwind",
+    "radix-ui"
+  ],
   "scripts": {
     "dev": "next dev",
     "build": "next build",
@@ -31,6 +38,7 @@
     "@radix-ui/react-select": "^2.0.0",
     "@radix-ui/react-separator": "^1.0.0",
     "@radix-ui/react-slider": "^1.1.0",
+    "@radix-ui/react-slot": "^1.3.3",
     "@radix-ui/react-switch": "^1.0.0",
     "@radix-ui/react-tabs": "^1.0.0",
     "@radix-ui/react-toast": "^1.1.0",

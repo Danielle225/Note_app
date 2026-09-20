@@ -1,6 +1,6 @@
 from typing import List, Dict
-import uuid
 from sqlalchemy.orm import Session
+from config import settings
 from models.partage_note import PartageNote
 from repositories.note_repository import NoteRepository
 from repositories.utilisateur_repository import UserRepository
@@ -14,7 +14,7 @@ class PartageService:
         self.user_repo = UserRepository(db)
         self.permission_checker = PermissionChecker(db)
 
-    def share_note_with_user(self, note_id: int, user_email: str, owner_id: int) -> Dict:
+    def share_note_with_user(self, note_id: int, user_email: str, owner_id: int, permission: str = "read") -> Dict:
         # Vérification de la note
         note = self.note_repo.get_user_note_by_id(note_id, owner_id)
         if not note:
@@ -82,7 +82,7 @@ class PartageService:
                 note_id=note_id,
                 utilisateur_id=owner_id,
                 partage_avec_utilisateur_id=target_user.id,
-                permission="read"
+                permission=permission
             )
 
             self.db.add(shared_note)
@@ -98,7 +98,7 @@ class PartageService:
                     "partage_avec": {
                         "email": target_user.email,
                         "user_id": target_user.id,
-                        "permission": "read"
+                        "permission": permission
                     },
                     "partage_par": {
                         "user_id": owner_id,
@@ -201,29 +201,8 @@ class PartageService:
             })
 
     def get_notes_shared_with_user(self, utilisateur_id: int, skip: int = 0, limit: int = 100) -> List:
-        try:
-            notes = self.note_repo.get_shared_with_user(utilisateur_id, skip, limit)
-            if not notes:
-                return {
-                    "status": "success",
-                    "code": "NO_SHARED_NOTES",
-                    "message": "Aucune note partagée avec vous pour le moment",
-                    "data": []
-                }
-            return notes
-        except Exception as e:
-            raise NotFoundException({
-                "status": "error",
-                "code": "SHARED_NOTES_FETCH_FAILED",
-                "message": "Erreur lors de la récupération des notes partagées",
-                "data": {
-                    "user_id": utilisateur_id,
-                    "skip": skip,
-                    "limit": limit,
-                    "error_details": str(e),
-                    "action": "get_shared_notes"
-                }
-            })
+        notes = self.note_repo.get_shared_with_user(utilisateur_id, skip, limit)
+        return notes
 
     def get_note_shares(self, note_id: int, owner_id: int) -> List[Dict]:
         # Vérification de la note
@@ -298,26 +277,21 @@ class PartageService:
             })
 
         try:
-            # Génération du token si nécessaire
-            if not note.token_publique:
-                note.token_publique = str(uuid.uuid4())
-                was_already_public = False
-            else:
-                was_already_public = note.visibilite == "public"
-            
-            # Change la visibilité en public
+            # Génération d'un token fort à chaque création de lien
             note.visibilite = "public"
+            note.generate_public_token()
+            was_already_public = False
+
             self.db.commit()
 
             return {
                 "status": "success",
-                "code": "PUBLIC_LINK_CREATED" if not was_already_public else "PUBLIC_LINK_RETRIEVED",
-                "message": f"Lien public {'créé' if not was_already_public else 'récupéré'} pour la note '{note.titre}'",
+                "code": "PUBLIC_LINK_CREATED",
+                "message": f"Lien public créé pour la note '{note.titre}'",
                 "data": {
                     "note_id": note_id,
                     "note_titre": note.titre,
                     "public_url": f"/api/v1/sharing/public/{note.token_publique}",
-                    "full_url": f"http://localhost:8000/api/v1/sharing/public/{note.token_publique}",
                     "token": note.token_publique,
                     "visibilite": "public",
                     "was_already_public": was_already_public

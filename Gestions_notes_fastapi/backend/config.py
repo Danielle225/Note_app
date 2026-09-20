@@ -1,18 +1,23 @@
-from pydantic_settings import BaseSettings
-from typing import List
-import os
+from pydantic_settings import BaseSettings, SettingsConfigDict
+from typing import List, Optional
+
+from dotenv import load_dotenv
+
+load_dotenv()
 
 class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=".env", case_sensitive=False, extra="ignore")
+
     app_name: str = "Notes Management API"
     debug: bool = True
     environment: str = "development"
     
-    database_url: str = os.getenv("DATABASE_URL")
+    database_url: Optional[str] = None
     
-    secret_key: str = os.getenv("SECRET_KEY")
+    secret_key: str = "dev-secret-key-a-change-absolument"
     algorithm: str = "HS256"
     access_token_expire_minutes: int = 30
-    
+
     cors_origins: List[str] = [
         "http://localhost:3000",
         "http://localhost:3001", 
@@ -26,10 +31,6 @@ class Settings(BaseSettings):
     
     default_page_size: int = 20
     max_page_size: int = 100
-    
-    class Config:
-        env_file = ".env"
-        case_sensitive = False
 
 settings = Settings()
 

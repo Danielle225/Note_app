@@ -33,7 +33,7 @@ export function NoteCard({ note, onEdit, onDelete, onVisibilityChange }: NoteCar
     partage: "Partagé",
     public: "Public",
   }
-console.log('note++', note)
+
   return (
     <Card className="h-full flex flex-col hover:shadow-lg transition-shadow">
       <CardHeader className="pb-3">

@@ -37,8 +37,6 @@ export function extractApiError(error: any): {
   message: string;
   data?: any;
 } | null {
-  console.error('Erreur API complète:', error)
-  
   const parseIfString = (value: any) => {
     if (typeof value === 'string') {
       try {
@@ -90,11 +88,8 @@ export function extractApiError(error: any): {
 }
 
 export function getApiErrorMessage(error: any, fallbackMessage: string = "Une erreur est survenue"): string {
-  console.log(' Extraction du message d\'erreur depuis:', error)
-  
   const structuredError = extractApiError(error)
   if (structuredError) {
-    console.log('Message extrait de l\'erreur structurée:', structuredError.message)
     return structuredError.message
   }
 
@@ -144,8 +139,6 @@ export function isStructuredApiError(error: any): boolean {
 }
 
 export function getApiSuccessMessage(response: any, fallbackMessage: string = "Opération réussie"): string {
-  console.log('Réponse API complète:', response)
-  
   if (response?.message && typeof response.message === 'string') {
     return response.message
   }

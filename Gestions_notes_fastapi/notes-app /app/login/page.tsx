@@ -1,8 +1,7 @@
 "use client"
 
 import type React from "react"
-import { useState, useEffect } from "react"
-import { useRouter } from "next/navigation"
+import { useState } from "react"
 import Link from "next/link"
 import { useAuth } from "@/contexts/AuthContext"
 import { useToast } from "@/contexts/ToastContext"
@@ -20,27 +19,13 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false)
   const { login, user } = useAuth()
   const { addToast } = useToast()
-  const router = useRouter()
-
-  // 🔧 Plus de redirection ici, c'est géré dans AuthContext
-  // useEffect(() => {
-  //   if (user && !loading) {
-  //     console.log("🚀 Utilisateur connecté détecté, redirection FORCÉE vers /dashboard")
-  //     console.log("👤 Utilisateur:", user)
-  //     console.log("📍 URL actuelle:", window.location.pathname)
-      
-  //     // 🔧 Redirection immédiate et forcée
-  //     window.location.href = '/dashboard'
-  //   }
-  // }, [user, loading])
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setLoading(true)
 
     try {
-      const loggedUser = await login(email, password)
-      console.log("✅ Utilisateur connecté:", loggedUser)
+      await login(email, password)
       
       addToast({
         type: "reussi",
@@ -48,7 +33,6 @@ export default function LoginPage() {
       })
       
     } catch (error) {
-      console.error("❌ Erreur de connexion:", error)
       addToast({
         type: "erreur",
         message: getApiErrorMessage(error as any, "Erreur de connexion"),

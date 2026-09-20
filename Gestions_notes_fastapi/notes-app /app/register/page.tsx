@@ -28,10 +28,10 @@ export default function RegisterPage() {
     
 
 
-    if (formData.password.length < 6) {
+    if (formData.password.length < 8) {
       addToast({
         type: "erreur",
-        message: "Le mot de passe doit contenir au moins 6 caractères",
+        message: "Le mot de passe doit contenir au moins 8 caractères",
       })
       return
     }
@@ -106,7 +106,7 @@ export default function RegisterPage() {
                   placeholder="••••••••"
                   required
                   disabled={loading}
-                  minLength={6}
+                  minLength={8}
                 />
                 <Button
                   type="button"
@@ -119,7 +119,7 @@ export default function RegisterPage() {
                   {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </Button>
               </div>
-              <p className="text-xs text-gray-500">Au moins 6 caractères</p>
+              <p className="text-xs text-gray-500">Au moins 8 caractères</p>
             </div>
 
             </div>

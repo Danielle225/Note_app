@@ -36,10 +36,19 @@ class NoteRepository(BaseRepository[Note, NoteCreate, NoteUpdate]):
         )
 
     def get_user_note_by_id(self, note_id: int, utilisateur_id: int) -> Optional[Note]:
+        """Retourne une note si l'utilisateur la possède OU si elle a été partagée avec lui."""
         return (
             self.db.query(Note)
             .options(joinedload(Note.tags))
-            .filter(and_(Note.id == note_id, Note.owner_id == utilisateur_id))
+            .outerjoin(PartageNote, Note.id == PartageNote.note_id)
+            .filter(
+                Note.id == note_id,
+                or_(
+                    Note.owner_id == utilisateur_id,
+                    PartageNote.partage_avec_utilisateur_id == utilisateur_id
+                )
+            )
+            .distinct()
             .first()
         )
 
@@ -97,8 +106,9 @@ class NoteRepository(BaseRepository[Note, NoteCreate, NoteUpdate]):
         return (
             self.db.query(Note)
             .options(joinedload(Note.tags))
-            .join(PartageNote)
-            .filter(PartageNote.partage_avec_utilisateur == utilisateur_id)
+            .join(PartageNote, Note.id == PartageNote.note_id)
+            .filter(PartageNote.partage_avec_utilisateur_id == utilisateur_id)
+            .distinct()
             .order_by(Note.date_modification.desc())
             .offset(skip)
             .limit(limit)

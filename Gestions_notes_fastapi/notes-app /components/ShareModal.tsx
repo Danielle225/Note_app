@@ -58,7 +58,6 @@ export function ShareModal({ isOpen, onClose, note }: ShareModalProps) {
 
     setIsLoading(true)
     try {
-      console.log('test ici ')
       const result = await SharingService.shareNoteWithUser(note.id, email.trim())
       addToast({
         type: "reussi",
