@@ -77,7 +77,12 @@ export function AuthProvider({ children }: AuthProviderProps) {
     }
   }
 
-  return <AuthContext.Provider value={{ user, token, login, logout, loading }}>{children}</AuthContext.Provider>
+  const setCurrentUser = (currentUser: User) => {
+    AuthStorage.setUser(currentUser)
+    setUser(currentUser)
+  }
+
+  return <AuthContext.Provider value={{ user, token, login, logout, loading, setCurrentUser }}>{children}</AuthContext.Provider>
 }
 
 export function useAuth() {

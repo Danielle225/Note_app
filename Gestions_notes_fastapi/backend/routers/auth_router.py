@@ -4,7 +4,7 @@ from sqlalchemy.orm import Session
 from core.auth import get_current_user
 from database.database import get_db
 from models.utilisateurs import Utilisateur
-from schemas.auth_schema import LoginRequest, Token
+from schemas.auth_schema import LoginRequest, Token, UpdateProfileRequest
 from schemas.utilisateur_schema import UserCreate, UserResponse
 from services.auth_service import AuthService
 from core.exceptions import AuthenticationException, ValidationException
@@ -58,4 +58,20 @@ def get_current_user_info(
         "date_creation": current_user.date_creation,
         "est_actif": current_user.est_actif
     }
+
+@router.put("/me", response_model=dict)
+def update_current_user(
+    update_data: UpdateProfileRequest,
+    db: Session = Depends(get_db),
+    current_user: Utilisateur = Depends(get_current_user)
+):
+    """Mettre à jour l'email et/ou le mot de passe de l'utilisateur connecté"""
+    try:
+        auth_service = AuthService(db)
+        return auth_service.update_profile(current_user, update_data)
+    except ValidationException as e:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=str(e)
+        )
 

@@ -15,6 +15,12 @@ export const API_CONFIG = {
     SEARCH_NOTES: "/notes/notes/search/",
     SEARCH_BY_TAG: "/search/tags",
     FILTER_BY_TAG: (tag: string) => `/notes/notes/filter/tag/${tag}`,
+    TRASH: "/notes/notes/trash/",
+    RESTORE: (id: string) => `/notes/notes/${id}/restore`,
+    DELETE_PERMANENT: (id: string) => `/notes/notes/${id}/permanent`,
+    NOTE_VERSIONS: (id: string) => `/notes/notes/${id}/versions`,
+    RESTORE_VERSION: (id: string, versionId: string) => `/notes/notes/${id}/versions/${versionId}/restore`,
+    EXPORT_NOTE: (id: string) => `/notes/notes/${id}/export`,
 
     // Partage
     SHARE_NOTE: (note_id: string, user_email: string) => `/sharing/${note_id}/share/${user_email}`,

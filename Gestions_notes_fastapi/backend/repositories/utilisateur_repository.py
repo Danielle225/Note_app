@@ -36,3 +36,14 @@ class UserRepository(BaseRepository[Utilisateur, UserCreate, UserUpdate]):
         """Vérifier si l'utilisateur est actif"""
         return utilisateur.est_actif
 
+    def update_profile(self, utilisateur: Utilisateur, email: Optional[str] = None, mot_de_passe: Optional[str] = None) -> Utilisateur:
+        """Mettre à jour l'email et/ou le mot de passe de l'utilisateur."""
+        if email is not None:
+            utilisateur.email = email
+        if mot_de_passe is not None:
+            utilisateur.mot_de_passe = hash_password(mot_de_passe)
+
+        self.db.commit()
+        self.db.refresh(utilisateur)
+        return utilisateur
+

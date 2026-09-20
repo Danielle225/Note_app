@@ -2,6 +2,7 @@ from logging.config import fileConfig
 from sqlalchemy import engine_from_config, pool
 from alembic import context
 import sys
+import os
 
 # Ajouter le répertoire parent au path pour pouvoir importer vos modules
 sys.path.append(os.path.dirname(os.path.dirname(os.path.realpath(__file__))))

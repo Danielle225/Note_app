@@ -16,7 +16,9 @@ import {
 
 export function useNotes() {
   const [notes, setNotes] = useState<Note[]>([])
+  const [trashNotes, setTrashNotes] = useState<Note[]>([])
   const [loading, setLoading] = useState(true)
+  const [trashLoading, setTrashLoading] = useState(false)
   const [filters, setFilters] = useState<NotesFilters>({
     search: "",
     visibilite: "all",
@@ -40,6 +42,95 @@ export function useNotes() {
       })
     } finally {
       setLoading(false)
+    }
+  }
+
+  const fetchTrash = async () => {
+    try {
+      setTrashLoading(true)
+      const data = await NotesService.getTrashedNotes()
+      setTrashNotes(data)
+    } catch (error: any) {
+      addToast({
+        type: "erreur",
+        message: getApiErrorMessage(error, "Erreur lors du chargement de la corbeille"),
+      })
+    } finally {
+      setTrashLoading(false)
+    }
+  }
+
+  const restoreNote = async (id: string) => {
+    try {
+      const restored = await NotesService.restoreNote(id)
+      setTrashNotes((prev) => prev.filter((note) => note.id !== id))
+      setNotes((prev) => [restored, ...prev])
+      addToast({
+        type: "reussi",
+        message: "Note restaurée avec succès",
+      })
+      return restored
+    } catch (error: any) {
+      addToast({
+        type: "erreur",
+        message: getApiErrorMessage(error, "Erreur lors de la restauration de la note"),
+      })
+      throw error
+    }
+  }
+
+  const deleteNotePermanent = async (id: string) => {
+    try {
+      await NotesService.deleteNotePermanent(id)
+      setTrashNotes((prev) => prev.filter((note) => note.id !== id))
+      addToast({
+        type: "reussi",
+        message: "Note supprimée définitivement",
+      })
+    } catch (error: any) {
+      addToast({
+        type: "erreur",
+        message: getApiErrorMessage(error, "Erreur lors de la suppression définitive"),
+      })
+      throw error
+    }
+  }
+
+  const getNoteVersions = async (id: string) => {
+    return NotesService.getNoteVersions(id)
+  }
+
+  const restoreVersion = async (id: string, versionId: string) => {
+    try {
+      const restored = await NotesService.restoreVersion(id, versionId)
+      setNotes((prev) => prev.map((note) => (note.id === id ? restored : note)))
+      addToast({
+        type: "reussi",
+        message: "Version restaurée avec succès",
+      })
+      return restored
+    } catch (error: any) {
+      addToast({
+        type: "erreur",
+        message: getApiErrorMessage(error, "Erreur lors de la restauration de la version"),
+      })
+      throw error
+    }
+  }
+
+  const exportNote = async (id: string, titre: string) => {
+    try {
+      await NotesService.exportNote(id, titre)
+      addToast({
+        type: "reussi",
+        message: "Note exportée au format Markdown",
+      })
+    } catch (error: any) {
+      addToast({
+        type: "erreur",
+        message: getApiErrorMessage(error, "Erreur lors de l'export de la note"),
+      })
+      throw error
     }
   }
 
@@ -85,7 +176,7 @@ export function useNotes() {
       setNotes((prev) => prev.filter((note) => note.id !== id))
       addToast({
         type: "reussi",
-        message: "Note supprimée avec succès",
+        message: "Note déplacée dans la corbeille",
       })
     } catch (error: any) {
       addToast({
@@ -272,15 +363,28 @@ export function useNotes() {
     }
   }
 
-  const filteredNotes = notes.filter((note) => {
-    const matchesSearch =
-      note.titre.toLowerCase().includes(filters.search.toLowerCase()) ||
-      note.contenu.toLowerCase().includes(filters.search.toLowerCase())
-    const matchesStatus = filters.visibilite === "all" || note.visibilite === filters.visibilite
-    const matchesTags = filters.tags.length === 0 || filters.tags.some((tag) => note.tags.includes(tag))
+  const filteredNotes = notes
+    .filter((note) => {
+      const matchesSearch =
+        note.titre.toLowerCase().includes(filters.search.toLowerCase()) ||
+        note.contenu.toLowerCase().includes(filters.search.toLowerCase())
+      const matchesStatus = filters.visibilite === "all" || note.visibilite === filters.visibilite
+      const matchesTags = filters.tags.length === 0 || filters.tags.some((tag) => note.tags.includes(tag))
 
-    return matchesSearch && matchesStatus && matchesTags
-  })
+      return matchesSearch && matchesStatus && matchesTags
+    })
+    .sort((a, b) => {
+      const aPinned = a.epingle ? 1 : 0
+      const bPinned = b.epingle ? 1 : 0
+      if (aPinned !== bPinned) return bPinned - aPinned
+      return new Date(b.date_modification || b.date_creation).getTime() -
+        new Date(a.date_modification || a.date_creation).getTime()
+    })
+
+  const togglePin = async (note: Note) => {
+    const updatedNote = await updateNote(note.id, { epingle: !note.epingle })
+    return updatedNote
+  }
 
   return {
     notes: filteredNotes,
@@ -290,7 +394,18 @@ export function useNotes() {
     createNote,
     updateNote,
     deleteNote,
+    togglePin,
     refetch: fetchNotes,
+    // Corbeille
+    trashNotes,
+    trashLoading,
+    fetchTrash,
+    restoreNote,
+    deleteNotePermanent,
+    // Versions & export
+    getNoteVersions,
+    restoreVersion,
+    exportNote,
     // Fonctions de partage
     shareNoteWithUser,
     unshareNoteWithUser,

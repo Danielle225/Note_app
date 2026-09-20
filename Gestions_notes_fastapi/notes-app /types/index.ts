@@ -1,6 +1,8 @@
 export interface User {
   id: string
   email: string
+  date_creation?: string
+  est_actif?: boolean
 }
 
 export interface RegisterData {
@@ -25,6 +27,7 @@ export interface AuthContextType {
   login: (email: string, password: string) => Promise<void>
   logout: () => Promise<void>
   loading: boolean
+  setCurrentUser?: (user: User) => void
 }
 export interface Tag{
     id: string
@@ -39,11 +42,31 @@ export interface Note {
   tags: Tag[]
   owner_id?: string
   public_token?: string
+  epingle?: boolean
   date_creation: string
   date_modification?: string
 }
 
 export type NoteInput = Omit<Note, "id" | "date_creation" | "date_modification" | "owner_id">
+
+export interface NoteVersion {
+  id: string
+  note_id: string
+  titre: string
+  contenu: string
+  visibilite: Note["visibilite"]
+  date_version: string
+}
+
+export interface TrashedNote extends Note {
+  date_suppression?: string
+}
+
+export interface UpdateProfileData {
+  email?: string
+  mot_de_passe?: string
+  mot_de_passe_actuel?: string
+}
 
 export interface NotesFilters {
   search: string

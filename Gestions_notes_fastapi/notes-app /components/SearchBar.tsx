@@ -57,11 +57,15 @@ const addTag = () => {
         <div className="relative flex-1">
           <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
           <Input
+            id="global-search-input"
             placeholder="Rechercher dans les notes..."
             value={filters.search}
             onChange={(e) => handleSearchChange(e.target.value)}
             className="pl-10"
           />
+          <kbd className="absolute right-3 top-1/2 transform -translate-y-1/2 hidden sm:inline-flex items-center gap-1 px-1.5 py-0.5 text-[10px] font-medium text-gray-400 bg-gray-100 border border-gray-200 rounded">
+            Ctrl+K
+          </kbd>
         </div>
 
         <Popover>

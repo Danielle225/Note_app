@@ -1,9 +1,11 @@
+from datetime import datetime
 from typing import List, Optional
 from sqlalchemy.orm import Session
 
-from core.exceptions import NotFoundException
+from core.exceptions import NotFoundException, ValidationException
 from core.permissions import PermissionChecker
 from models.notes import Note
+from models.note_version import NoteVersion
 from models.utilisateurs import Utilisateur
 from repositories.note_repository import NoteRepository
 from repositories.tag_repository import TagRepository
@@ -42,6 +44,9 @@ class NoteService:
     def get_user_notes(self, utilisateur_id: int, skip: int = 0, limit: int = 100) -> List[Note]:
         return self.note_repository.get_user_notes(utilisateur_id, skip, limit)
 
+    def get_trashed_notes(self, utilisateur_id: int, skip: int = 0, limit: int = 100) -> List[Note]:
+        return self.note_repository.get_trashed_notes(utilisateur_id, skip, limit)
+
     def get_note_by_id(self, note_id: int, utilisateur: Utilisateur) -> Note:
         note = self.note_repository.get_user_note_by_id(note_id, utilisateur.id)
         if not note:
@@ -49,9 +54,21 @@ class NoteService:
         self.permissions.require_note_read_permission(utilisateur, note)
         return note
 
+    def _snapshot_version(self, note: Note, utilisateur: Utilisateur):
+        """Enregistre l'état actuel de la note comme version."""
+        self.note_repository.add_version(
+            note,
+            utilisateur_id=utilisateur.id,
+            titre=note.titre,
+            contenu=note.contenu,
+            visibilite=note.visibilite or "prive",
+        )
+
     def update_note(self, note_id: int, note_data: NoteUpdate, utilisateur: Utilisateur) -> Note:
         note = self.get_note_by_id(note_id, utilisateur)
         self.permissions.require_note_edit_permission(utilisateur, note)
+
+        self._snapshot_version(note, utilisateur)
 
         if note_data.titre is not None:
             note.titre = note_data.titre
@@ -64,6 +81,9 @@ class NoteService:
             else:
                 note.token_publique = None
 
+        if note_data.epingle is not None:
+            note.epingle = note_data.epingle
+
         if note_data.tags is not None:
             note.tags.clear()
             for tag_nom in note_data.tags:
@@ -75,11 +95,72 @@ class NoteService:
         return note
 
     def delete_note(self, note_id: int, utilisateur: Utilisateur) -> bool:
-        note = self.get_note_by_id(note_id, utilisateur)
+        """Place une note dans la corbeille (soft delete)."""
+        note = self.note_repository.get_note_by_id_including_trashed(note_id, utilisateur.id)
+        if not note:
+            raise NotFoundException("Note non trouvée")
         self.permissions.require_note_delete_permission(utilisateur, note)
+
+        note.est_supprime = True
+        note.date_suppression = datetime.utcnow()
+        self.db.commit()
+        return True
+
+    def restore_note(self, note_id: int, utilisateur: Utilisateur) -> Note:
+        note = self.note_repository.get_trashed_note_by_id(note_id, utilisateur.id)
+        if not note:
+            raise NotFoundException("Note non trouvée dans la corbeille")
+        self.permissions.require_note_delete_permission(utilisateur, note)
+
+        note.est_supprime = False
+        note.date_suppression = None
+        self.db.commit()
+        self.db.refresh(note)
+        return note
+
+    def delete_note_permanent(self, note_id: int, utilisateur: Utilisateur) -> bool:
+        note = self.note_repository.get_trashed_note_by_id(note_id, utilisateur.id)
+        if not note:
+            raise NotFoundException("Note non trouvée dans la corbeille")
+        self.permissions.require_note_delete_permission(utilisateur, note)
+
         self.db.delete(note)
         self.db.commit()
         return True
+
+    def get_note_versions(self, note_id: int, utilisateur: Utilisateur, skip: int = 0, limit: int = 50) -> List[NoteVersion]:
+        note = self.get_note_by_id(note_id, utilisateur)
+        self.permissions.require_note_read_permission(utilisateur, note)
+        return self.note_repository.get_note_versions(note_id, skip, limit)
+
+    def restore_version(self, note_id: int, version_id: int, utilisateur: Utilisateur) -> Note:
+        note = self.get_note_by_id(note_id, utilisateur)
+        self.permissions.require_note_edit_permission(utilisateur, note)
+
+        version = self.note_repository.get_version_by_id(version_id, note_id)
+        if not version:
+            raise NotFoundException("Version non trouvée")
+
+        self._snapshot_version(note, utilisateur)
+        note.titre = version.titre
+        note.contenu = version.contenu
+        note.visibilite = version.visibilite or note.visibilite
+
+        self.db.commit()
+        self.db.refresh(note)
+        return note
+
+    def export_note_markdown(self, note_id: int, utilisateur: Utilisateur) -> str:
+        """Retourne le contenu Markdown prêt à exporter."""
+        note = self.get_note_by_id(note_id, utilisateur)
+        self.permissions.require_note_read_permission(utilisateur, note)
+
+        tags_part = ", ".join(f"#{tag.nom}" for tag in note.tags) if note.tags else ""
+        header = f"# {note.titre}\n"
+        if tags_part:
+            header += f"\n**Tags :** {tags_part}\n"
+        header += f"\n_Exporté le {datetime.now().strftime('%d/%m/%Y %H:%M')}_\n\n---\n\n"
+        return header + (note.contenu or "")
 
     def get_public_note_by_token(self, token: str) -> Optional[Note]:
         return self.note_repository.get_public_note_by_token(token)
