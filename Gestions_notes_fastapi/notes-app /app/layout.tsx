@@ -6,9 +6,7 @@ import { AuthProvider } from "@/contexts/AuthContext"
 import { ToastProvider } from "@/contexts/ToastContext"
 import { ToastContainer } from "@/components/ToastContainer"
 import { ErrorBoundary } from "@/components/ErrorBoundary"
-import { AuthErrorHandler } from "@/components/AuthErrorHandler"
-import { DebugComponent } from "@/components/DebugComponent"
-import { ReactDebugger } from "@/components/ReactDebugger"
+import { ThemeProvider } from "@/components/theme-provider"
 
 const inter = Inter({ subsets: ["latin"] })
 
@@ -24,19 +22,23 @@ export default function RootLayout({
   children: React.ReactNode
 }) {
   return (
-    <html lang="fr">
-      <body className={inter.className}>
-        <ErrorBoundary>
-          <ReactDebugger />
-          <DebugComponent />
-          <AuthProvider>
-            <ToastProvider>
-              <AuthErrorHandler />
-              {children}
-              <ToastContainer />
-            </ToastProvider>
-          </AuthProvider>
-        </ErrorBoundary>
+    <html lang="fr" suppressHydrationWarning>
+      <body className={`${inter.className} antialiased`}>
+        <ThemeProvider
+          attribute="class"
+          defaultTheme="light"
+          enableSystem
+          disableTransitionOnChange
+        >
+          <ErrorBoundary>
+            <AuthProvider>
+              <ToastProvider>
+                {children}
+                <ToastContainer />
+              </ToastProvider>
+            </AuthProvider>
+          </ErrorBoundary>
+        </ThemeProvider>
       </body>
     </html>
   )

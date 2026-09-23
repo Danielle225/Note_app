@@ -65,4 +65,16 @@ export class AuthStorage {
       return false
     }
   }
+
+  static setTokenCookie(token: string): void {
+    if (typeof document !== "undefined") {
+      document.cookie = `auth_token=${encodeURIComponent(token)}; path=/; max-age=${60 * 60 * 24}; SameSite=Lax`
+    }
+  }
+
+  static clearTokenCookie(): void {
+    if (typeof document !== "undefined") {
+      document.cookie = "auth_token=; path=/; max-age=0"
+    }
+  }
 }

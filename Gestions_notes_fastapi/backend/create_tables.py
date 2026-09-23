@@ -27,16 +27,11 @@ try:
     
     try:
         from models.tag import Tag
-        print("✅ Modèle Tag importé")
+        from models.tag import note_tags
+        print("✅ Modèle Tag + table note_tags importés")
     except ImportError as e:
         print(f"⚠️  Modèle Tag non trouvé: {e}")
-    
-    try:
-        from models.tag import Tag
-        print("✅ Modèle Tag importé")
-    except ImportError as e:
-        print(f"⚠️  Modèle NoteTag non trouvé: {e}")
-    
+
     # Ou si vous avez un fichier qui importe tout
     try:
         from models import *
@@ -74,14 +69,13 @@ def create_all_tables():
         else:
             print("⚠️  Aucune table trouvée. Vérifiez vos modèles.")
             
-        # Test de connexion simple
+        # Test de connexion simple (compatible SQLite et PostgreSQL)
         from database.database import SessionLocal
         db = SessionLocal()
         try:
-            # Essayer une requête simple pour vérifier que tout fonctionne
-            result = db.execute("SELECT name FROM sqlite_master WHERE type='table';")
-            db_tables = [row[0] for row in result.fetchall()]
-            print(f"🔍 Tables dans la base de données : {db_tables}")
+            # Vérifier les tables via l'inspecteur SQLAlchemy (indépendant du dialecte)
+            db_tables = list(Base.metadata.tables.keys())
+            print(f"🔍 Tables dans la base de données : {tables}")
             
             # Vérifier spécifiquement la table utilisateurs
             if 'utilisateurs' in db_tables:

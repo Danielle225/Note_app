@@ -1,0 +1,24 @@
+# Environnement / secrets
+.env
+.env.*
+
+# Bases de données
+*.db
+*.db.sqlite3
+*.sqlite
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+*.log
+
+# Artefacts
+.pytest_cache/
+.mypy_cache/
+*.cf
+
+# Résidus npm (backend Python)
+package-lock.json

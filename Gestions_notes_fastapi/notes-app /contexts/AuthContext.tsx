@@ -32,6 +32,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
       if (storedToken && storedUser) {
         setToken(storedToken)
         setUser(storedUser)
+        AuthStorage.setTokenCookie(storedToken)
       }
     } catch (error) {
       AuthStorage.clearAll()
@@ -50,16 +51,13 @@ export function AuthProvider({ children }: AuthProviderProps) {
       }
       
       AuthStorage.setToken(response.token)
+      AuthStorage.setTokenCookie(response.token)
       AuthStorage.setUser(safeUser)
       
       setUser(safeUser)
       setToken(response.token)
       
-      // 🔧 Redirection immédiate dans le contexte
-      console.log("✅ Login terminé, redirection immédiate")
       window.location.href = '/dashboard'
-      
-      return safeUser
 
     } catch (error) {
       throw error
@@ -72,13 +70,19 @@ export function AuthProvider({ children }: AuthProviderProps) {
     } catch (error) {
     } finally {
       AuthStorage.clearAll()
+      AuthStorage.clearTokenCookie()
       setUser(null)
       setToken(null)
       router.push('/login')
     }
   }
 
-  return <AuthContext.Provider value={{ user, token, login, logout, loading }}>{children}</AuthContext.Provider>
+  const setCurrentUser = (currentUser: User) => {
+    AuthStorage.setUser(currentUser)
+    setUser(currentUser)
+  }
+
+  return <AuthContext.Provider value={{ user, token, login, logout, loading, setCurrentUser }}>{children}</AuthContext.Provider>
 }
 
 export function useAuth() {

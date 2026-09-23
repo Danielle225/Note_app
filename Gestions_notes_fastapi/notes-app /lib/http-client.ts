@@ -14,11 +14,9 @@ class HttpClient {
   private redirectToLogin() {
     // Vérifier si nous sommes côté client
     if (typeof window !== "undefined") {
-      console.log("🔄 Token expiré - Redirection vers la page de login")
-      
-      // Nettoyer les données d'authentification
       AuthStorage.clearAll()
-      
+      AuthStorage.clearTokenCookie()
+
       // Rediriger vers la page de login
       window.location.href = "/login"
     }
@@ -36,9 +34,6 @@ class HttpClient {
 
     if (token) {
       headers.Authorization = `Bearer ${token}`
-      console.log('Using auth token:', token.substring(0, 20) + '...')
-    } else {
-      console.log('No auth token found')
     }
 
     return headers
@@ -67,7 +62,6 @@ class HttpClient {
 
       // Gérer les erreurs d'authentification (token expiré)
       if (response.status === 401) {
-        console.log("❌ Erreur 401 - Token d'authentification expiré ou invalide")
         this.redirectToLogin()
         
         // Créer une erreur spéciale pour les 401

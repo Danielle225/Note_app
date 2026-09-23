@@ -1,17 +1,19 @@
 from logging.config import fileConfig
 from sqlalchemy import engine_from_config, pool
 from alembic import context
-import os
 import sys
+import os
 
 # Ajouter le répertoire parent au path pour pouvoir importer vos modules
 sys.path.append(os.path.dirname(os.path.dirname(os.path.realpath(__file__))))
 
 # Importer votre Base et vos modèles
+from config import settings
 from database.database import Base
 from models.utilisateurs import Utilisateur
-from models.notes import Note  # Importez tous vos modèles ici
-from models.partage_note import PartageNote  # Si vous avez d'autres modèles
+from models.notes import Note
+from models.partage_note import PartageNote
+from models.tag import Tag
 
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.
@@ -32,10 +34,8 @@ target_metadata = Base.metadata
 # ... etc.
 
 def get_url():
-    """Récupérer l'URL de la base de données"""
-    # Option 1: Utiliser une variable d'environnement
-    url = os.getenv("DATABASE_URL", "sqlite:///./notes.db")
-    return url
+    """Récupérer l'URL de la base de données depuis les settings (charge .env)."""
+    return settings.database_url or "sqlite:///./notes.db"
 
 def run_migrations_offline() -> None:
     """Run migrations in 'offline' mode."""

@@ -3,7 +3,7 @@
 import type React from "react"
 
 import { useState, useEffect } from "react"
-import type { Note, Tag } from "@/types"
+import type { Note, Tag, NoteInput } from "@/types"
 import { useAuth } from "@/contexts/AuthContext"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
@@ -17,7 +17,7 @@ import { X } from "lucide-react"
 interface NoteModalProps {
   isOpen: boolean
   onClose: () => void
-  onSave: (note: Omit<Note, "id" | "date_creation" | "date_modification" | "utilisateur_id">) => void
+  onSave: (note: NoteInput) => void
   onUpdate?: (id: string, updates: Partial<Note>) => void
   note?: Note | null
 }

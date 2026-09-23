@@ -27,6 +27,7 @@ class NoteUpdate(BaseModel):
     titre: Optional[str] = Field(None, min_length=1, max_length=255)
     contenu: Optional[str] = Field(None, min_length=1)
     visibilite: Optional[VisibilityEnum] = None
+    epingle: Optional[bool] = None
     tags: Optional[List[str]] = None
 
 class NoteResponse(NoteBase):
@@ -34,6 +35,7 @@ class NoteResponse(NoteBase):
     owner_id: int 
     date_creation: datetime
     date_modification: Optional[datetime]
+    epingle: bool = False
     
     token_publique: Optional[str]
     tags: List[TagResponse] = []
@@ -58,3 +60,17 @@ class PublicNoteResponse(BaseModel):
     
     class Config:
         from_attributes = True
+
+class NoteVersionResponse(BaseModel):
+    id: int
+    note_id: int
+    titre: str
+    contenu: Optional[str] = None
+    visibilite: str = "prive"
+    date_version: datetime
+
+    class Config:
+        from_attributes = True
+
+class RestoreVersionRequest(BaseModel):
+    pass

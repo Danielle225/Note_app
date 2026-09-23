@@ -26,7 +26,11 @@ export function StatusTabs({ notes, activeVisibility, onVisibilityChange }: Stat
   }
 
   return (
-    <Tabs value={activeVisibility} onValueChange={onVisibilityChange} className="w-full">
+    <Tabs
+      value={activeVisibility}
+      onValueChange={(value) => onVisibilityChange(value as "all" | "prive" | "partage" | "public")}
+      className="w-full"
+    >
       <TabsList className="grid w-full grid-cols-2 lg:grid-cols-4">
         {Object.entries(visibilityLabels).map(([visibility, label]) => (
           <TabsTrigger key={visibility} value={visibility} className="flex items-center gap-2">
