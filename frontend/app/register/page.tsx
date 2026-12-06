@@ -3,42 +3,33 @@
 import type React from "react"
 import { useState } from "react"
 import { useRouter } from "next/navigation"
-import Link from "next/link"
 import { AuthService } from "@/services/auth.service"
 import { useToast } from "@/contexts/ToastContext"
-import { getApiErrorMessage } from "@/lib/utils"
+import { cn, getApiErrorMessage } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import {
-  ArrowRight,
-  Eye,
-  EyeOff,
-  Lock,
-  Mail,
-  Search,
-  Share2,
-  ShieldCheck,
-  StickyNote,
-  UserPlus,
-} from "lucide-react"
+import { AuthShell, authButtonClass, authInputClass } from "@/components/auth/AuthShell"
+import { ArrowRight, Eye, EyeOff, Loader2, Lock, Mail } from "lucide-react"
 
-const FEATURES = [
-  {
-    icon: StickyNote,
-    title: "Notes illimitées",
-    description: "Créez et organisez toutes vos idées avec l'éditeur Markdown",
-  },
-  {
-    icon: Share2,
-    title: "Partage en un clic",
-    description: "Partagez vos notes avec permissions de lecture ou d'écriture",
-  },
-  {
-    icon: Search,
-    title: "Recherche intelligente",
-    description: "Retrouvez vos notes par mot-clé, tags ou visibilité",
-  },
+const MIN_PASSWORD_LENGTH = 8
+
+/** Score 0–4 : longueur, majuscule, chiffre, caractère spécial */
+function passwordScore(password: string): number {
+  if (!password) return 0
+  let score = password.length >= MIN_PASSWORD_LENGTH ? 1 : 0
+  if (/[A-Z]/.test(password) && /[a-z]/.test(password)) score++
+  if (/\d/.test(password)) score++
+  if (/[^A-Za-z0-9]/.test(password)) score++
+  return score
+}
+
+const STRENGTH = [
+  { label: "Trop court", color: "bg-rose-400", text: "text-rose-600" },
+  { label: "Faible", color: "bg-orange-400", text: "text-orange-600" },
+  { label: "Correct", color: "bg-amber-400", text: "text-amber-700" },
+  { label: "Bon", color: "bg-lime-500", text: "text-lime-700" },
+  { label: "Excellent", color: "bg-emerald-500", text: "text-emerald-700" },
 ]
 
 export default function RegisterPage() {
@@ -51,13 +42,16 @@ export default function RegisterPage() {
   const { addToast } = useToast()
   const router = useRouter()
 
+  const score = passwordScore(formData.password)
+  const strength = STRENGTH[score]
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
 
-    if (formData.password.length < 8) {
+    if (formData.password.length < MIN_PASSWORD_LENGTH) {
       addToast({
         type: "erreur",
-        message: "Le mot de passe doit contenir au moins 8 caractères",
+        message: `Le mot de passe doit contenir au moins ${MIN_PASSWORD_LENGTH} caractères`,
       })
       return
     }
@@ -91,178 +85,105 @@ export default function RegisterPage() {
   }
 
   return (
-    <div className="min-h-screen bg-white lg:grid lg:grid-cols-2">
-      {/* ===== Panneau gauche : marque ===== */}
-      <div className="relative hidden overflow-hidden bg-slate-950 lg:flex lg:flex-col lg:justify-between p-12 xl:p-16">
-        {/* Décors */}
-        <div className="pointer-events-none absolute inset-0">
-          <div className="absolute -top-32 -right-32 h-96 w-96 rounded-full bg-indigo-600/30 blur-3xl" />
-          <div className="absolute bottom-0 -left-24 h-80 w-80 rounded-full bg-blue-600/20 blur-3xl" />
-          <div className="absolute inset-0 bg-[radial-gradient(circle_at_70%_20%,rgba(99,102,241,0.12),transparent_55%)]" />
-        </div>
-
-        <div className="relative flex items-center gap-3">
-          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-white/10 ring-1 ring-white/20 backdrop-blur">
-            <StickyNote className="h-6 w-6 text-white" />
-          </div>
-          <span className="text-xl font-semibold tracking-tight text-white">
-            Notes App
-          </span>
-        </div>
-
-        <div className="relative max-w-md">
-          <h1 className="text-4xl xl:text-5xl font-bold leading-tight tracking-tight text-white">
-            Vos notes,
-            <br />
-            <span className="bg-gradient-to-r from-indigo-300 via-blue-300 to-sky-400 bg-clip-text text-transparent">
-              organisées autrement.
-            </span>
-          </h1>
-          <p className="mt-6 text-lg text-slate-300">
-            Rejoignez Notes App et centralisez toutes vos idées au même endroit.
-          </p>
-
-          <ul className="mt-10 space-y-5">
-            {FEATURES.map(({ icon: Icon, title, description }) => (
-              <li key={title} className="flex items-start gap-4">
-                <div className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-white/10 ring-1 ring-white/15">
-                  <Icon className="h-5 w-5 text-blue-300" />
-                </div>
-                <div>
-                  <p className="font-medium text-white">{title}</p>
-                  <p className="text-sm text-slate-400">{description}</p>
-                </div>
-              </li>
-            ))}
-          </ul>
-
-          <div className="mt-10 flex items-center gap-2 text-sm text-slate-400">
-            <ShieldCheck className="h-4 w-4 text-emerald-400" />
-            Vos données sont sécurisées et privées
-          </div>
-        </div>
-
-        <p className="relative text-sm text-slate-500">
-          © 2026 Notes App — Tous droits réservés
-        </p>
-      </div>
-
-      {/* ===== Panneau droit : formulaire ===== */}
-      <div className="relative flex min-h-screen flex-col items-center justify-center px-4 py-12 sm:px-8 lg:min-h-0">
-        <div className="w-full max-w-md">
-          {/* Logo mobile */}
-          <div className="mb-10 flex flex-col items-center lg:hidden">
-            <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-950 shadow-lg">
-              <StickyNote className="h-7 w-7 text-white" />
-            </div>
-            <span className="mt-3 text-lg font-semibold tracking-tight">
-              Notes App
-            </span>
-          </div>
-
-          <div className="flex items-center gap-3">
-            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-slate-950">
-              <UserPlus className="h-5 w-5 text-white" />
-            </div>
-            <div>
-              <h2 className="text-2xl font-bold tracking-tight text-gray-900">
-                Créer un compte
-              </h2>
-              <p className="text-sm text-muted-foreground">
-                Quelques secondes suffisent
-              </p>
-            </div>
-          </div>
-
-          <form onSubmit={handleSubmit} className="mt-8 space-y-5">
-            <div className="space-y-2">
-              <Label htmlFor="email" className="text-sm font-medium">
-                Email *
-              </Label>
-              <div className="relative">
-                <Mail className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                <Input
-                  id="email"
-                  type="email"
-                  value={formData.email}
-                  onChange={(e) => handleChange("email", e.target.value)}
-                  placeholder="votre@email.com"
-                  className="h-12 rounded-lg pl-10 bg-background focus-visible:ring-2"
-                  required
-                  disabled={loading}
-                />
-              </div>
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="password" className="text-sm font-medium">
-                Mot de passe *
-              </Label>
-              <div className="relative">
-                <Lock className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                <Input
-                  id="password"
-                  type={showPassword ? "text" : "password"}
-                  value={formData.password}
-                  onChange={(e) => handleChange("password", e.target.value)}
-                  placeholder="Au moins 8 caractères"
-                  className="h-12 rounded-lg pl-10 pr-12 bg-background focus-visible:ring-2"
-                  required
-                  disabled={loading}
-                  minLength={8}
-                />
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  className="absolute right-1 top-1/2 h-10 w-10 -translate-y-1/2 text-muted-foreground hover:bg-transparent hover:text-foreground"
-                  onClick={() => setShowPassword(!showPassword)}
-                  disabled={loading}
-                >
-                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                  <span className="sr-only">
-                    {showPassword ? "Masquer le mot de passe" : "Afficher le mot de passe"}
-                  </span>
-                </Button>
-              </div>
-              <p className="text-xs text-muted-foreground">
-                Doit contenir au moins 8 caractères
-              </p>
-            </div>
-
-            <Button
-              type="submit"
-              className="w-full h-12 rounded-lg bg-slate-950 text-white hover:bg-slate-800 shadow-lg shadow-slate-950/10"
+    <AuthShell
+      mode="register"
+      title={
+        <>
+          Créez votre <em>espace.</em>
+        </>
+      }
+      subtitle="Gratuit, sans engagement. Quelques secondes suffisent."
+    >
+      <form onSubmit={handleSubmit} className="space-y-5">
+        <div className="space-y-2">
+          <Label htmlFor="email" className="text-[13px] font-medium text-zinc-700">
+            Email
+          </Label>
+          <div className="relative">
+            <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
+            <Input
+              id="email"
+              type="email"
+              autoComplete="email"
+              value={formData.email}
+              onChange={(e) => handleChange("email", e.target.value)}
+              placeholder="vous@exemple.com"
+              className={authInputClass}
+              required
               disabled={loading}
-            >
-              {loading ? (
-                "Création du compte..."
-              ) : (
-                <>
-                  Créer mon compte
-                  <ArrowRight className="h-4 w-4" />
-                </>
-              )}
-            </Button>
-          </form>
+            />
+          </div>
+        </div>
 
-          <div className="mt-8 flex items-center gap-3 text-sm text-muted-foreground">
-            <div className="h-px flex-1 bg-gray-100" />
-            ou
-            <div className="h-px flex-1 bg-gray-100" />
+        <div className="space-y-2">
+          <Label htmlFor="password" className="text-[13px] font-medium text-zinc-700">
+            Mot de passe
+          </Label>
+          <div className="relative">
+            <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
+            <Input
+              id="password"
+              type={showPassword ? "text" : "password"}
+              autoComplete="new-password"
+              value={formData.password}
+              onChange={(e) => handleChange("password", e.target.value)}
+              placeholder={`${MIN_PASSWORD_LENGTH} caractères minimum`}
+              className={`${authInputClass} pr-11`}
+              required
+              minLength={MIN_PASSWORD_LENGTH}
+              disabled={loading}
+              aria-describedby="password-strength"
+            />
+            <button
+              type="button"
+              className="absolute right-1.5 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-zinc-400 transition-colors hover:bg-zinc-100 hover:text-zinc-900"
+              onClick={() => setShowPassword(!showPassword)}
+              disabled={loading}
+              aria-label={showPassword ? "Masquer le mot de passe" : "Afficher le mot de passe"}
+            >
+              {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+            </button>
           </div>
 
-          <p className="mt-6 text-center text-sm text-muted-foreground">
-            Vous avez déjà un compte ?{" "}
-            <Link
-              href="/login"
-              className="font-semibold text-gray-900 underline-offset-4 hover:underline"
-            >
-              Se connecter
-            </Link>
-          </p>
+          {/* Indicateur de robustesse */}
+          <div id="password-strength" className="pt-1" aria-live="polite">
+            <div className="grid grid-cols-4 gap-1.5">
+              {[1, 2, 3, 4].map((step) => (
+                <span
+                  key={step}
+                  className={cn(
+                    "h-1 rounded-full transition-colors duration-300",
+                    formData.password && score >= step ? strength.color : "bg-zinc-200"
+                  )}
+                />
+              ))}
+            </div>
+            <p className="mt-1.5 text-xs text-zinc-500">
+              {formData.password ? (
+                <>
+                  Robustesse : <span className={cn("font-medium", strength.text)}>{strength.label}</span>
+                </>
+              ) : (
+                "Mélangez majuscules, chiffres et symboles pour un mot de passe solide."
+              )}
+            </p>
+          </div>
         </div>
-      </div>
-    </div>
+
+        <Button type="submit" className={`${authButtonClass} mt-2`} disabled={loading}>
+          {loading ? (
+            <>
+              <Loader2 className="h-4 w-4 animate-spin" />
+              Création du compte…
+            </>
+          ) : (
+            <>
+              Créer mon compte
+              <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+            </>
+          )}
+        </Button>
+      </form>
+    </AuthShell>
   )
 }
