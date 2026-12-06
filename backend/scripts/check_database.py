@@ -2,12 +2,11 @@ import sys
 import os
 from pathlib import Path
 
-from models.utilisateurs import Utilisateur
-
-# Ajouter la racine du projet au chemin Python
-project_root = Path(__file__).parent
+# Ajouter la racine du backend (dossier parent de scripts/) au chemin Python
+project_root = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(project_root))
 
+from models.utilisateurs import Utilisateur
 from database.database import SessionLocal, engine
 
 # Importer tous les modèles pour s'assurer qu'ils sont bien enregistrés

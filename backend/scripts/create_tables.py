@@ -2,8 +2,8 @@
 import sys
 import os
 
-# Ajouter le répertoire courant au Python path
-sys.path.append(os.path.dirname(os.path.abspath(__file__)))
+# Ajouter la racine du backend (dossier parent de scripts/) au Python path
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 try:
     from database.database import Base, engine

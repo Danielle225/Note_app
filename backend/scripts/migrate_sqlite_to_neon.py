@@ -2,7 +2,7 @@
 Migration des données de la base SQLite (notes.db) vers PostgreSQL/Neon DB.
 
 Usage :
-    python migrate_sqlite_to_neon.py
+    python scripts/migrate_sqlite_to_neon.py   (depuis le dossier backend/)
 
 La connexion cible est lue depuis la variable DATABASE_URL (fichier .env).
 La source peut être surchargée via la variable SQLITE_DB_PATH (défaut: notes.db).
@@ -14,7 +14,7 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-sys.path.append(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from sqlalchemy import create_engine, inspect, text
 from sqlalchemy.orm import sessionmaker

@@ -48,7 +48,7 @@ Une application moderne de gestion de notes développée avec Next.js 14, TypeSc
 ##  Architecture
 
 ```
-notes-app/
+frontend/
 ├── app/                    # Pages Next.js (App Router)
 │   ├── dashboard/         # Tableau de bord principal
 │   ├── login/            # Page de connexion
@@ -87,9 +87,8 @@ notes-app/
 
 1. **Cloner le projet**
 ```bash
-git clone git clone https://github.com/Danielle225/Test_technique.git/Gestions_notes_fastapi
-
-cd notes-app
+git clone https://github.com/Danielle225/Note_app.git
+cd Note_app/frontend
 ```
 
 2. **Installer les dépendances**
