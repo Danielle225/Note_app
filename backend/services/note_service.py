@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import List, Optional
 from sqlalchemy.orm import Session
 
@@ -68,7 +68,12 @@ class NoteService:
         note = self.get_note_by_id(note_id, utilisateur)
         self.permissions.require_note_edit_permission(utilisateur, note)
 
-        self._snapshot_version(note, utilisateur)
+        # Une version n'est créée que si le titre ou le contenu change réellement
+        # (épingler, changer les tags ou la visibilité ne crée pas de version)
+        titre_change = note_data.titre is not None and note_data.titre != note.titre
+        contenu_change = note_data.contenu is not None and note_data.contenu != note.contenu
+        if titre_change or contenu_change:
+            self._snapshot_version(note, utilisateur)
 
         if note_data.titre is not None:
             note.titre = note_data.titre
@@ -89,7 +94,11 @@ class NoteService:
             else:
                 note.token_publique = None
 
-        if note_data.epingle is not None:
+        if note_data.epingle is not None and note_data.epingle != note.epingle:
+            # L'épinglage est stocké sur la note : un destinataire qui épinglerait
+            # la note modifierait aussi l'affichage du propriétaire.
+            if note.owner_id != utilisateur.id:
+                raise AuthorizationException("Seul le propriétaire peut épingler cette note")
             note.epingle = note_data.epingle
 
         if note_data.tags is not None:
@@ -110,7 +119,7 @@ class NoteService:
         self.permissions.require_note_delete_permission(utilisateur, note)
 
         note.est_supprime = True
-        note.date_suppression = datetime.utcnow()
+        note.date_suppression = datetime.now(timezone.utc)
         self.db.commit()
         return True
 
@@ -150,9 +159,10 @@ class NoteService:
             raise NotFoundException("Version non trouvée")
 
         self._snapshot_version(note, utilisateur)
+        # Seuls le titre et le contenu sont restaurés : la visibilité (et le lien
+        # public) reste celle choisie actuellement par le propriétaire.
         note.titre = version.titre
         note.contenu = version.contenu
-        note.visibilite = version.visibilite or note.visibilite
 
         self.db.commit()
         self.db.refresh(note)

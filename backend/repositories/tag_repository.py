@@ -26,24 +26,40 @@ class TagRepository:
 
     def get_popular_tags(self, utilisateur_id: int, limit: int = 20) -> List[Tag]:
         """Obtenir les tags les plus utilisés par un utilisateur"""
-        from models.notes import Note, note_tags
+        from models.notes import Note
+        from models.tag import note_tags
         
         return (
             self.db.query(Tag, func.count(note_tags.c.note_id).label('count'))
             .join(note_tags)
             .join(Note)
-            .filter(Note.owner_id == utilisateur_id)
+            .filter(Note.owner_id == utilisateur_id, Note.est_supprime == False)
             .group_by(Tag.id)
             .order_by(func.count(note_tags.c.note_id).desc())
             .limit(limit)
             .all()
         )
 
-    def search_tags(self, query: str, limit: int = 10) -> List[Tag]:
-        """Rechercher des tags"""
+    def search_tags(self, utilisateur_id: int, query: str, limit: int = 10) -> List[Tag]:
+        """Rechercher parmi les tags utilisés dans les notes de l'utilisateur.
+
+        La table des tags est commune à tous les utilisateurs : sans ce filtre,
+        l'auto-complétion révélait les tags des autres.
+        """
+        from models.notes import Note
+        from models.tag import note_tags
+
         return (
             self.db.query(Tag)
-            .filter(Tag.nom.contains(query.lower()))
+            .join(note_tags, note_tags.c.tag_id == Tag.id)
+            .join(Note, Note.id == note_tags.c.note_id)
+            .filter(
+                Note.owner_id == utilisateur_id,
+                Note.est_supprime == False,
+                Tag.nom.contains(query.lower().strip(), autoescape=True),
+            )
+            .distinct()
+            .order_by(Tag.nom)
             .limit(limit)
             .all()
         )

@@ -20,6 +20,7 @@ import { formatDate } from "@/lib/utils"
 import { ShareModal } from "@/components/ShareModal"
 import { NoteViewModal } from "@/components/NoteViewModal"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
+import { useAuth } from "@/contexts/AuthContext"
 
 interface NoteCardProps {
   note: Note
@@ -40,6 +41,9 @@ const visibiliteLabels: Record<Note["visibilite"], string> = {
 export function NoteCard({ note, onEdit, onDelete, onVisibilityChange, onTogglePin, onVersions, onExport }: NoteCardProps) {
   const [isShareModalOpen, setIsShareModalOpen] = useState(false)
   const [isViewModalOpen, setIsViewModalOpen] = useState(false)
+  const { user } = useAuth()
+  // L'épinglage est réservé au propriétaire (le backend refuse sinon)
+  const isOwner = !note.owner_id || note.owner_id === user?.id
 
   const visibiliteColors: Record<Note["visibilite"], string> = {
     prive: "bg-gray-100 text-gray-800 dark:bg-gray-800 dark:text-gray-200",
@@ -119,7 +123,7 @@ export function NoteCard({ note, onEdit, onDelete, onVisibilityChange, onToggleP
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-52">
-                {onTogglePin && (
+                {onTogglePin && isOwner && (
                   <DropdownMenuItem onClick={() => onTogglePin(note)}>
                     {note.epingle ? (
                       <>

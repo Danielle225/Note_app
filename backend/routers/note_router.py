@@ -203,7 +203,7 @@ def autocomplete_tags(
 ):
     """Auto-complétion des tags"""
     tag_repository = TagRepository(db)
-    tags = tag_repository.search_tags(q, limit)
+    tags = tag_repository.search_tags(current_user.id, q, limit)
     return [{"nom": tag.nom} for tag in tags]
 
 @router.get("/notes/{note_id}", response_model=NoteResponse)

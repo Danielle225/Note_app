@@ -2,7 +2,7 @@ from datetime import timedelta
 from config import settings
 from models.utilisateurs import Utilisateur
 from core.exceptions import AuthenticationException, ValidationException
-from repositories.utilisateur_repository import UserRepository
+from repositories.utilisateur_repository import UserRepository, normalize_email
 from schemas.auth_schema import LoginRequest
 from utils.security import create_access_token, hash_password, verify_password
 from sqlalchemy.orm import Session
@@ -72,7 +72,7 @@ class AuthService:
             existing = self.utilisateur_repository.get_by_email(email)
             if existing and existing.id != utilisateur.id:
                 raise ValidationException("Cet email est déjà utilisé.")
-            utilisateur.email = email
+            utilisateur.email = normalize_email(email)
 
         if new_password is not None:
             utilisateur.mot_de_passe = hash_password(new_password)

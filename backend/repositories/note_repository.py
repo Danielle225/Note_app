@@ -113,8 +113,8 @@ class NoteRepository(BaseRepository[Note, NoteCreate, NoteUpdate]):
 
     def search_user_notes(self, utilisateur_id: int, query: str, skip: int = 0, limit: int = 100) -> List[Note]:
         search_filter = or_(
-            Note.titre.contains(query),
-            Note.contenu.contains(query)
+            Note.titre.icontains(query, autoescape=True),
+            Note.contenu.icontains(query, autoescape=True)
         )
         
         return (
