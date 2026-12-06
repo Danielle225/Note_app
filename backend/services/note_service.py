@@ -2,14 +2,14 @@ from datetime import datetime
 from typing import List, Optional
 from sqlalchemy.orm import Session
 
-from core.exceptions import NotFoundException, ValidationException
+from core.exceptions import AuthorizationException, NotFoundException, ValidationException
 from core.permissions import PermissionChecker
 from models.notes import Note
 from models.note_version import NoteVersion
 from models.utilisateurs import Utilisateur
 from repositories.note_repository import NoteRepository
 from repositories.tag_repository import TagRepository
-from schemas.note_schema import NoteCreate, NoteUpdate
+from schemas.note_schema import NoteCreate, NoteUpdate, VisibilityEnum
 
 class NoteService:
 
@@ -75,9 +75,17 @@ class NoteService:
         if note_data.contenu is not None:
             note.contenu = note_data.contenu
         if note_data.visibilite is not None:
-            note.visibilite = note_data.visibilite
-            if note_data.visibilite == "public":
-                note.generate_public_token()
+            nouvelle_visibilite = VisibilityEnum(note_data.visibilite).value
+            if nouvelle_visibilite != note.visibilite:
+                # Seul le propriétaire peut changer la visibilité (et donc publier la note)
+                if note.owner_id != utilisateur.id:
+                    raise AuthorizationException("Seul le propriétaire peut modifier la visibilité de la note")
+                note.visibilite = nouvelle_visibilite
+
+            if nouvelle_visibilite == "public":
+                # On conserve le lien existant : le régénérer casserait les liens déjà diffusés
+                if not note.token_publique:
+                    note.generate_public_token()
             else:
                 note.token_publique = None
 

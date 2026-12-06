@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import type { Note } from "@/types"
 import {
   Dialog,
@@ -39,11 +39,19 @@ interface ShareModalProps {
 
 export function ShareModal({ isOpen, onClose, note }: ShareModalProps) {
   const [email, setEmail] = useState("")
-  const [permission, setPermission] = useState("lecture")
+  const [permission, setPermission] = useState<"read" | "write">("read")
   const [isLoading, setIsLoading] = useState(false)
   const [copiedPublicLink, setCopiedPublicLink] = useState(false)
   const [isCreatingPublicLink, setIsCreatingPublicLink] = useState(false)
+  // État local : reflète immédiatement la création / révocation du lien public
+  const [publicToken, setPublicToken] = useState<string | undefined>(note?.public_token)
+  const [visibilite, setVisibilite] = useState<Note["visibilite"] | undefined>(note?.visibilite)
   const { addToast } = useToast()
+
+  useEffect(() => {
+    setPublicToken(note?.public_token)
+    setVisibilite(note?.visibilite)
+  }, [note?.id, note?.public_token, note?.visibilite])
 
   if (!note) return null
 
@@ -58,12 +66,13 @@ export function ShareModal({ isOpen, onClose, note }: ShareModalProps) {
 
     setIsLoading(true)
     try {
-      const result = await SharingService.shareNoteWithUser(note.id, email.trim())
+      const result = await SharingService.shareNoteWithUser(note.id, email.trim(), permission)
       addToast({
         type: "reussi",
         message: getApiSuccessMessage(result, "Note partagée avec succès"),
       })
       setEmail("")
+      setPermission("read")
       onClose()
     } catch (error: any) {
       addToast({
@@ -76,8 +85,8 @@ export function ShareModal({ isOpen, onClose, note }: ShareModalProps) {
   }
 
   const handleCopyPublicLink = async () => {
-    if (note.public_token) {
-      const publicUrl = `${window.location.origin}/public/${note.public_token}`
+    if (publicToken) {
+      const publicUrl = `${window.location.origin}/public/${publicToken}`
       try {
         await navigator.clipboard.writeText(publicUrl)
         setCopiedPublicLink(true)
@@ -99,12 +108,14 @@ export function ShareModal({ isOpen, onClose, note }: ShareModalProps) {
     setIsCreatingPublicLink(true)
     try {
       const result = await SharingService.createPublicLink(note.id)
+      if (result.public_token) {
+        setPublicToken(result.public_token)
+        setVisibilite("public")
+      }
       addToast({
         type: "reussi",
         message: getApiSuccessMessage(result, "Lien public créé avec succès"),
       })
-      // Ici vous devriez mettre à jour la note avec le nouveau token
-      // Cela dépend de votre gestion d'état globale
     } catch (error: any) {
       addToast({
         type: "erreur",
@@ -118,11 +129,13 @@ export function ShareModal({ isOpen, onClose, note }: ShareModalProps) {
   const handleRevokePublicLink = async () => {
     try {
       const result = await SharingService.revokePublicLink(note.id)
+      // Le backend repasse la note en privé lors de la révocation
+      setPublicToken(undefined)
+      setVisibilite("prive")
       addToast({
         type: "reussi",
         message: getApiSuccessMessage(result, "Lien public révoqué"),
       })
-      // Ici vous devriez mettre à jour la note pour retirer le token
     } catch (error: any) {
       addToast({
         type: "erreur",
@@ -132,7 +145,7 @@ export function ShareModal({ isOpen, onClose, note }: ShareModalProps) {
   }
 
   const getVisibilityInfo = () => {
-    switch (note.visibilite) {
+    switch (visibilite ?? note.visibilite) {
       case "prive":
         return {
           icon: <Users className="h-4 w-4" />,
@@ -184,15 +197,15 @@ export function ShareModal({ isOpen, onClose, note }: ShareModalProps) {
           <p className="text-sm text-gray-500">{visibilityInfo.description}</p>
 
           {/* Lien public (si disponible) */}
-          {note.visibilite === "public" && (
+          {visibilite === "public" && (
             <div className="space-y-2">
               <Label className="text-sm font-medium">Lien public</Label>
-              {note.public_token ? (
+              {publicToken ? (
                 <div className="space-y-2">
                   <div className="flex gap-2">
                     <Input
                       readOnly
-                      value={`${window.location.origin}/public/${note.public_token}`}
+                      value={`${window.location.origin}/public/${publicToken}`}
                       className="text-sm"
                     />
                     <Button
@@ -230,7 +243,7 @@ export function ShareModal({ isOpen, onClose, note }: ShareModalProps) {
           )}
 
           {/* Partage avec un utilisateur */}
-          {note.visibilite !== "prive" && (
+          {visibilite !== "prive" && (
             <div className="space-y-3">
               <div className="border-t pt-4">
                 <Label className="text-sm font-medium">Partager avec un utilisateur</Label>
@@ -251,13 +264,13 @@ export function ShareModal({ isOpen, onClose, note }: ShareModalProps) {
 
                   <div>
                     <Label className="text-sm">Permission</Label>
-                    <Select value={permission} onValueChange={setPermission}>
+                    <Select value={permission} onValueChange={(value) => setPermission(value as "read" | "write")}>
                       <SelectTrigger className="mt-1">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="lecture">Lecture seule</SelectItem>
-                        <SelectItem value="ecriture">Lecture et écriture</SelectItem>
+                        <SelectItem value="read">Lecture seule</SelectItem>
+                        <SelectItem value="write">Lecture et écriture</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
@@ -266,7 +279,7 @@ export function ShareModal({ isOpen, onClose, note }: ShareModalProps) {
             </div>
           )}
 
-          {note.visibilite === "prive" && (
+          {visibilite === "prive" && (
             <div className="text-sm text-gray-500 bg-gray-50 p-3 rounded-lg">
               Cette note est privée. Changez la visibilité vers "Partagé" ou "Public" pour pouvoir la partager.
             </div>
@@ -277,7 +290,7 @@ export function ShareModal({ isOpen, onClose, note }: ShareModalProps) {
           <Button variant="outline" onClick={onClose}>
             Fermer
           </Button>
-          {note.visibilite !== "prive" && (
+          {visibilite !== "prive" && (
             <Button onClick={handleShareWithUser} disabled={isLoading}>
               {isLoading ? "Partage..." : "Partager"}
             </Button>

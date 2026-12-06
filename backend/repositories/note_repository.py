@@ -55,6 +55,19 @@ class NoteRepository(BaseRepository[Note, NoteCreate, NoteUpdate]):
             .first()
         )
 
+    def get_owned_note(self, note_id: int, owner_id: int) -> Optional[Note]:
+        """Retourne une note (hors corbeille) uniquement si l'utilisateur en est le propriétaire."""
+        return (
+            self.db.query(Note)
+            .options(joinedload(Note.tags))
+            .filter(
+                Note.id == note_id,
+                Note.owner_id == owner_id,
+                Note.est_supprime == False
+            )
+            .first()
+        )
+
     def get_note_by_id_including_trashed(self, note_id: int, utilisateur_id: int) -> Optional[Note]:
         """Retourne une note (corbeille comprise) si l'utilisateur en est le propriétaire."""
         return (

@@ -16,7 +16,7 @@ class PartageService:
 
     def share_note_with_user(self, note_id: int, user_email: str, owner_id: int, permission: str = "read") -> Dict:
         # Vérification de la note
-        note = self.note_repo.get_user_note_by_id(note_id, owner_id)
+        note = self.note_repo.get_owned_note(note_id, owner_id)
         if not note:
             raise NotFoundException({
                 "status": "error",
@@ -123,7 +123,7 @@ class PartageService:
 
     def unshare_note_with_user(self, note_id: int, user_email: str, owner_id: int) -> Dict:
         # Vérification de la note
-        note = self.note_repo.get_user_note_by_id(note_id, owner_id)
+        note = self.note_repo.get_owned_note(note_id, owner_id)
         if not note:
             raise NotFoundException({
                 "status": "error",
@@ -206,7 +206,7 @@ class PartageService:
 
     def get_note_shares(self, note_id: int, owner_id: int) -> List[Dict]:
         # Vérification de la note
-        note = self.note_repo.get_user_note_by_id(note_id, owner_id)
+        note = self.note_repo.get_owned_note(note_id, owner_id)
         if not note:
             raise NotFoundException({
                 "status": "error",
@@ -263,7 +263,7 @@ class PartageService:
 
     def create_public_link(self, note_id: int, owner_id: int) -> Dict:
         # Vérification de la note
-        note = self.note_repo.get_user_note_by_id(note_id, owner_id)
+        note = self.note_repo.get_owned_note(note_id, owner_id)
         if not note:
             raise NotFoundException({
                 "status": "error",
@@ -277,10 +277,11 @@ class PartageService:
             })
 
         try:
-            # Génération d'un token fort à chaque création de lien
-            note.visibilite = "public"
-            note.generate_public_token()
-            was_already_public = False
+            # Un lien déjà actif est conservé : le régénérer casserait les liens déjà diffusés
+            was_already_public = note.visibilite == "public" and bool(note.token_publique)
+            if not was_already_public:
+                note.visibilite = "public"
+                note.generate_public_token()
 
             self.db.commit()
 
@@ -313,7 +314,7 @@ class PartageService:
 
     def revoke_public_link(self, note_id: int, owner_id: int) -> Dict:
         # Vérification de la note
-        note = self.note_repo.get_user_note_by_id(note_id, owner_id)
+        note = self.note_repo.get_owned_note(note_id, owner_id)
         if not note:
             raise NotFoundException({
                 "status": "error",

@@ -74,8 +74,8 @@ backend/
 
 ```bash
 # Cloner le repository
-git clone https://github.com/Danielle225/Test_technique.git/Gestions_notes_fastapi
-cd backend
+git clone https://github.com/Danielle225/Note_app.git
+cd Note_app/backend
 
 # Créer un environnement virtuel
 python -m venv venv
@@ -240,6 +240,16 @@ GET    /api/v1/search/tags?tag=travail               # Filtrage par tag
 ---
 
 ##  **Tests et développement**
+
+### **Tests automatisés (pytest)**
+Les tests tournent sur une base SQLite en mémoire : ils n'utilisent jamais la base définie dans `.env`.
+```bash
+pip install -r requirements-dev.txt
+python -m pytest
+```
+- `tests/test_auth.py` : inscription, connexion, routes protégées
+- `tests/test_partage_permissions.py` : qui peut lire, modifier, repartager une note
+- `tests/test_liens_publics.py` : création, stabilité et révocation des liens publics
 
 ### **Documentation interactive**
 - **Swagger UI** : http://localhost:8000/docs

@@ -83,7 +83,7 @@ def get_notes_shared_with_me(
     return sharing_service.get_notes_shared_with_user(current_user.id, skip, limit)
 
 
-@router.get("/notes/{note_id}/shared-with", response_model=List[dict])
+@router.get("/notes/{note_id}/shared-with", response_model=dict)
 def get_note_shares(
     note_id: int,
     db: Session = Depends(get_db),

@@ -34,12 +34,15 @@ class HttpClient {
 
     if (token) {
       headers.Authorization = `Bearer ${token}`
+    } else {
+      // Pas de jeton : ne pas envoyer d'en-tête « Bearer null » figé au chargement du module
+      delete headers.Authorization
     }
 
     return headers
   }
 
-  private async handleResponse<T>(response: Response): Promise<T> {
+  private async handleResponse<T>(response: Response, endpoint: string): Promise<T> {
     const contentType = response.headers.get("content-type")
     let responseData: any = null
     
@@ -60,8 +63,11 @@ class HttpClient {
                        responseData?.error_code || 
                        `HTTP_${response.status}`
 
-      // Gérer les erreurs d'authentification (token expiré)
-      if (response.status === 401) {
+      // 401 hors connexion = session expirée ou absente : retour au login.
+      // Un 401 sur /auth/login signifie « identifiants invalides » : on laisse
+      // l'erreur remonter pour que le formulaire affiche le message.
+      const isLoginRequest = endpoint.startsWith(API_CONFIG.ENDPOINTS.LOGIN)
+      if (response.status === 401 && !isLoginRequest) {
         this.redirectToLogin()
         
         // Créer une erreur spéciale pour les 401
@@ -111,7 +117,7 @@ class HttpClient {
       headers: this.getHeaders(customHeaders),
     })
 
-    return this.handleResponse<T>(response)
+    return this.handleResponse<T>(response, endpoint)
   }
 
   async post<T>(endpoint: string, data?: any, customHeaders?: Record<string, string>): Promise<T> {
@@ -125,7 +131,7 @@ class HttpClient {
 
  
 
-    return this.handleResponse<T>(response)
+    return this.handleResponse<T>(response, endpoint)
   }
 
   async postForm<T>(endpoint: string, formData: URLSearchParams | FormData, customHeaders?: Record<string, string>): Promise<T> {
@@ -138,7 +144,7 @@ class HttpClient {
       body: formData,
     })
 
-    return this.handleResponse<T>(response)
+    return this.handleResponse<T>(response, endpoint)
   }
 
   async put<T>(endpoint: string, data?: any, customHeaders?: Record<string, string>): Promise<T> {
@@ -148,7 +154,7 @@ class HttpClient {
       body: data ? JSON.stringify(data) : undefined,
     })
 
-    return this.handleResponse<T>(response)
+    return this.handleResponse<T>(response, endpoint)
   }
 
   async patch<T>(endpoint: string, data?: any, customHeaders?: Record<string, string>): Promise<T> {
@@ -158,7 +164,7 @@ class HttpClient {
       body: data ? JSON.stringify(data) : undefined,
     })
 
-    return this.handleResponse<T>(response)
+    return this.handleResponse<T>(response, endpoint)
   }
 
   async delete<T>(endpoint: string, customHeaders?: Record<string, string>): Promise<T> {
@@ -167,7 +173,7 @@ class HttpClient {
       headers: this.getHeaders(customHeaders),
     })
 
-    return this.handleResponse<T>(response)
+    return this.handleResponse<T>(response, endpoint)
   }
 }
 
